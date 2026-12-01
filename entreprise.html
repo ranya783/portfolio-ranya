@@ -166,6 +166,9 @@ button,input,textarea{font:inherit;color:inherit}
 .cert{display:flex;flex-direction:column;gap:12px}
 .cert .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cert h3{font-size:1.04rem}
+.cert-img{display:grid;place-items:center;height:190px;border-radius:16px;background:linear-gradient(135deg,#fdf0f6,#f1ecff);overflow:hidden;border:1px solid var(--line)}
+.cert-img img{max-height:170px;width:auto;border-radius:8px;box-shadow:0 10px 24px -12px rgba(60,20,80,.45);transition:transform .4s}
+.cert-img:hover img{transform:scale(1.05) rotate(-1deg)}
 .cert p{font-size:.88rem;color:var(--muted)}
 .cert .id{font-family:var(--mono);font-size:.7rem;color:var(--muted);word-break:break-all}
 .bar{height:8px;border-radius:99px;background:#f3e6ef;overflow:hidden}
