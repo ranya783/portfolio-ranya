@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide RTech — Packet Tracer</title>
+<style>
+:root{--ink:#1c1426;--muted:#6f6380;--rose:#c2387f;--lilac:#6a4fd0;--bg:#fdf8fb;--card:#fff;--line:#eadbe5;--code:#1c1426}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f3eef7;--muted:#b9adc8;--bg:#16111d;--card:#211a2b;--line:#3a2f47;--code:#0f0b14}}
+:root[data-theme="dark"]{--ink:#f3eef7;--muted:#b9adc8;--bg:#16111d;--card:#211a2b;--line:#3a2f47;--code:#0f0b14}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:28px 16px 60px}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);letter-spacing:-.02em}
+h2{font-size:1.3rem;margin:38px 0 12px;display:flex;gap:10px;align-items:center}
+h2 span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:linear-gradient(120deg,#e2559c,#8f7cf5);color:#fff;font-size:.85rem}
+h3{font-size:1.02rem;margin:22px 0 8px}
+p,li{color:var(--ink)} .muted{color:var(--muted)}
+.lead{color:var(--muted);margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tw{overflow-x:auto}
+ul,ol{padding-left:1.3rem} li{margin:4px 0}
+.code{position:relative;background:var(--code);color:#f5e9f2;border-radius:12px;margin:10px 0;overflow:hidden}
+.code pre{padding:16px 16px 14px;overflow-x:auto;font:13px/1.55 ui-monospace,Consolas,monospace;white-space:pre}
+.code .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(255,255,255,.07);font:600 12px ui-monospace,Consolas,monospace;color:#ffb3d6}
+.code button{font:600 12px system-ui;border:0;border-radius:8px;padding:5px 10px;background:#e2559c;color:#fff;cursor:pointer}
+.tip{border-left:4px solid var(--rose);padding:10px 14px;background:var(--card);border-radius:0 12px 12px 0;margin:12px 0}
+.pill{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#fde3ef;color:#c2387f}
+svg text{font-family:system-ui,sans-serif}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>Projet RTech — guide de configuration Packet Tracer</h1>
+<p class="lead">Réseau d'une PME sur deux sites : 4 VLAN, un réseau serveurs, routage OSPF, DHCP centralisé, DNS et intranet web, accès SSH et une ACL de sécurité. Compte 45 minutes à 1 heure. Les commandes se copient avec le bouton « Copier », puis se collent dans l'onglet <b>CLI</b> de chaque équipement.</p>
+
+<h2><span>1</span>Le scénario</h2>
+<div class="card">
+<p><b>RTech</b> possède un <b>site A</b> (siège : Direction, Technique et salle serveurs) et un <b>site B</b> (Commercial et Support). Les deux routeurs sont reliés par un lien WAN. Chaque service est isolé dans son VLAN, les postes reçoivent leur adresse par DHCP, et l'intranet <code>www.rtech.local</code> est accessible depuis tout le réseau. Les commerciaux ne doivent pas accéder au VLAN Direction.</p>
+</div>
+
+<svg viewBox="0 0 900 360" width="100%" role="img" aria-label="Schéma de la topologie RTech">
+  <rect x="10" y="10" width="420" height="340" rx="18" fill="none" stroke="#e2559c" stroke-dasharray="6 6"/>
+  <rect x="470" y="10" width="420" height="340" rx="18" fill="none" stroke="#8f7cf5" stroke-dasharray="6 6"/>
+  <text x="30" y="38" fill="#c2387f" font-weight="700">SITE A — Siège</text>
+  <text x="490" y="38" fill="#6a4fd0" font-weight="700">SITE B — Agence</text>
+  <line x1="300" y1="80" x2="600" y2="80" stroke="#888" stroke-width="3" stroke-dasharray="8 5"/>
+  <text x="450" y="62" fill="#888" font-size="13" text-anchor="middle">WAN 10.0.0.0/30 · OSPF</text>
+  <rect x="200" y="55" width="110" height="48" rx="10" fill="#e2559c"/><text x="255" y="84" fill="#fff" text-anchor="middle" font-weight="700">R-SIEGE</text>
+  <rect x="590" y="55" width="110" height="48" rx="10" fill="#8f7cf5"/><text x="645" y="84" fill="#fff" text-anchor="middle" font-weight="700">R-AGENCE</text>
+  <line x1="255" y1="103" x2="255" y2="160" stroke="#888" stroke-width="3"/><text x="262" y="138" fill="#888" font-size="12">trunk</text>
+  <line x1="645" y1="103" x2="645" y2="160" stroke="#888" stroke-width="3"/><text x="652" y="138" fill="#888" font-size="12">trunk</text>
+  <rect x="200" y="160" width="110" height="44" rx="10" fill="#1c1426"/><text x="255" y="187" fill="#fff" text-anchor="middle" font-weight="700">SW-SIEGE</text>
+  <rect x="590" y="160" width="110" height="44" rx="10" fill="#1c1426"/><text x="645" y="187" fill="#fff" text-anchor="middle" font-weight="700">SW-AGENCE</text>
+  <g font-size="12" text-anchor="middle">
+    <line x1="230" y1="204" x2="70" y2="260" stroke="#ccc"/><line x1="240" y1="204" x2="150" y2="260" stroke="#ccc"/>
+    <line x1="270" y1="204" x2="250" y2="260" stroke="#ccc"/><line x1="280" y1="204" x2="330" y2="260" stroke="#ccc"/>
+    <line x1="300" y1="190" x2="380" y2="150" stroke="#ccc"/>
+    <rect x="35" y="260" width="70" height="34" rx="8" fill="#fde3ef"/><text x="70" y="282">PC2</text>
+    <rect x="115" y="260" width="70" height="34" rx="8" fill="#fde3ef"/><text x="150" y="282">PC3</text>
+    <rect x="215" y="260" width="70" height="34" rx="8" fill="#ffe9e1"/><text x="250" y="282">PC5</text>
+    <rect x="295" y="260" width="70" height="34" rx="8" fill="#ffe9e1"/><text x="330" y="282">PC8</text>
+    <text x="110" y="315" fill="#c2387f">VLAN 10 Direction</text><text x="290" y="315" fill="#c0583a">VLAN 20 Technique</text>
+    <rect x="345" y="120" width="76" height="34" rx="8" fill="#ddf5ee"/><text x="383" y="142">Server0</text>
+    <text x="383" y="170" fill="#23876e">VLAN 99</text>
+    <line x1="620" y1="204" x2="530" y2="260" stroke="#ccc"/><line x1="630" y1="204" x2="610" y2="260" stroke="#ccc"/>
+    <line x1="660" y1="204" x2="710" y2="260" stroke="#ccc"/><line x1="670" y1="204" x2="790" y2="260" stroke="#ccc"/>
+    <rect x="495" y="260" width="70" height="34" rx="8" fill="#ece6ff"/><text x="530" y="282">PC7</text>
+    <rect x="575" y="260" width="70" height="34" rx="8" fill="#ece6ff"/><text x="610" y="282">PC10</text>
+    <rect x="675" y="260" width="70" height="34" rx="8" fill="#e6f1ff"/><text x="710" y="282">PC11</text>
+    <rect x="755" y="260" width="70" height="34" rx="8" fill="#e6f1ff"/><text x="790" y="282">PC12</text>
+    <text x="570" y="315" fill="#6a4fd0">VLAN 30 Commercial</text><text x="750" y="315" fill="#2f6fd0">VLAN 40 Support</text>
+  </g>
+</svg>
+
+<h2><span>2</span>Plan d'adressage</h2>
+<div class="card tw"><table>
+<tr><th>VLAN / lien</th><th>Réseau</th><th>Passerelle</th><th>Équipements</th></tr>
+<tr><td>10 Direction</td><td>192.168.10.0 /24</td><td>192.168.10.1 (R-SIEGE)</td><td>PC2, PC3 — DHCP</td></tr>
+<tr><td>20 Technique</td><td>192.168.20.0 /24</td><td>192.168.20.1 (R-SIEGE)</td><td>PC5, PC8 — DHCP</td></tr>
+<tr><td>99 Serveurs</td><td>192.168.99.0 /24</td><td>192.168.99.1 (R-SIEGE)</td><td>Server0 : 192.168.99.10 (fixe)</td></tr>
+<tr><td>30 Commercial</td><td>192.168.30.0 /24</td><td>192.168.30.1 (R-AGENCE)</td><td>PC7, PC10 — DHCP</td></tr>
+<tr><td>40 Support</td><td>192.168.40.0 /24</td><td>192.168.40.1 (R-AGENCE)</td><td>PC11, PC12 — DHCP</td></tr>
+<tr><td>WAN</td><td>10.0.0.0 /30</td><td>—</td><td>R-SIEGE 10.0.0.1 · R-AGENCE 10.0.0.2</td></tr>
+</table></div>
+
+<h2><span>3</span>Le câblage</h2>
+<div class="tip">Supprime d'abord les 3 câbles existants (outil « Supprimer », touche Suppr) : ils relient des ports <b>Console</b> et <b>Auxiliary</b>, qui ne servent pas au réseau.</div>
+<div class="card tw"><table>
+<tr><th>De</th><th>Port</th><th>Vers</th><th>Port</th><th>Câble</th></tr>
+<tr><td>Router0</td><td>GigabitEthernet0/0/0</td><td>Switch0</td><td>GigabitEthernet0/1</td><td>Droit (cuivre)</td></tr>
+<tr><td>Router1</td><td>GigabitEthernet0/0/0</td><td>Switch1</td><td>GigabitEthernet0/1</td><td>Droit (cuivre)</td></tr>
+<tr><td>Router0</td><td>GigabitEthernet0/0/1</td><td>Router1</td><td>GigabitEthernet0/0/1</td><td><b>Croisé</b> (cuivre)</td></tr>
+<tr><td>Server0</td><td>FastEthernet0</td><td>Switch0</td><td>FastEthernet0/24</td><td>Droit</td></tr>
+<tr><td>PC2 · PC3</td><td>FastEthernet0</td><td>Switch0</td><td>Fa0/1 · Fa0/2</td><td>Droit</td></tr>
+<tr><td>PC5 · PC8</td><td>FastEthernet0</td><td>Switch0</td><td>Fa0/11 · Fa0/12</td><td>Droit</td></tr>
+<tr><td>PC7 · PC10</td><td>FastEthernet0</td><td>Switch1</td><td>Fa0/1 · Fa0/2</td><td>Droit</td></tr>
+<tr><td>PC11 · PC12</td><td>FastEthernet0</td><td>Switch1</td><td>Fa0/11 · Fa0/12</td><td>Droit</td></tr>
+</table></div>
+<p class="muted">Astuce : pour renommer un équipement sur le schéma, clique dessus, onglet <b>Config</b>, champ « Display Name ».</p>
+
+<h2><span>4</span>Switch0 → SW-SIEGE</h2>
+<p>Ouvre Switch0, onglet <b>CLI</b>, appuie sur Entrée, puis colle :</p>
+<div class="code"><div class="bar">SW-SIEGE<button>Copier</button></div><pre>enable
+configure terminal
+hostname SW-SIEGE
+enable secret RTech2026!
+no ip domain-lookup
+banner motd #Acces reserve au personnel RTech#
+vlan 10
+ name Direction
+vlan 20
+ name Technique
+vlan 99
+ name Serveurs
+interface range fastEthernet 0/1 - 2
+ switchport mode access
+ switchport access vlan 10
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+interface range fastEthernet 0/11 - 12
+ switchport mode access
+ switchport access vlan 20
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+interface fastEthernet 0/24
+ switchport mode access
+ switchport access vlan 99
+ spanning-tree portfast
+interface gigabitEthernet 0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,99
+end
+copy running-config startup-config</pre></div>
+<p class="muted">À la dernière commande, appuie sur Entrée pour valider le nom du fichier.</p>
+
+<h2><span>5</span>Switch1 → SW-AGENCE</h2>
+<div class="code"><div class="bar">SW-AGENCE<button>Copier</button></div><pre>enable
+configure terminal
+hostname SW-AGENCE
+enable secret RTech2026!
+no ip domain-lookup
+banner motd #Acces reserve au personnel RTech#
+vlan 30
+ name Commercial
+vlan 40
+ name Support
+interface range fastEthernet 0/1 - 2
+ switchport mode access
+ switchport access vlan 30
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+interface range fastEthernet 0/11 - 12
+ switchport mode access
+ switchport access vlan 40
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+interface gigabitEthernet 0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 30,40
+end
+copy running-config startup-config</pre></div>
+
+<h2><span>6</span>Router0 → R-SIEGE</h2>
+<p>Ce routeur fait le routage inter-VLAN du siège, le serveur DHCP de toute l'entreprise, l'OSPF et l'ACL.</p>
+<div class="code"><div class="bar">R-SIEGE<button>Copier</button></div><pre>enable
+configure terminal
+hostname R-SIEGE
+enable secret RTech2026!
+no ip domain-lookup
+banner motd #Acces reserve au personnel RTech#
+service password-encryption
+interface gigabitEthernet 0/0/0
+ no shutdown
+interface gigabitEthernet 0/0/0.10
+ description VLAN 10 Direction
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+interface gigabitEthernet 0/0/0.20
+ description VLAN 20 Technique
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+interface gigabitEthernet 0/0/0.99
+ description VLAN 99 Serveurs
+ encapsulation dot1Q 99
+ ip address 192.168.99.1 255.255.255.0
+interface gigabitEthernet 0/0/1
+ description WAN vers R-AGENCE
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+exit
+ip dhcp excluded-address 192.168.10.1 192.168.10.20
+ip dhcp excluded-address 192.168.20.1 192.168.20.20
+ip dhcp excluded-address 192.168.30.1 192.168.30.20
+ip dhcp excluded-address 192.168.40.1 192.168.40.20
+ip dhcp pool DIRECTION
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.99.10
+ domain-name rtech.local
+ip dhcp pool TECHNIQUE
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 192.168.99.10
+ domain-name rtech.local
+ip dhcp pool COMMERCIAL
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ dns-server 192.168.99.10
+ domain-name rtech.local
+ip dhcp pool SUPPORT
+ network 192.168.40.0 255.255.255.0
+ default-router 192.168.40.1
+ dns-server 192.168.99.10
+ domain-name rtech.local
+exit
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 192.168.20.0 0.0.0.255 area 0
+ network 192.168.99.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ passive-interface gigabitEthernet 0/0/0.10
+ passive-interface gigabitEthernet 0/0/0.20
+ passive-interface gigabitEthernet 0/0/0.99
+exit
+access-list 110 deny ip 192.168.30.0 0.0.0.255 192.168.10.0 0.0.0.255
+access-list 110 permit ip any any
+interface gigabitEthernet 0/0/1
+ ip access-group 110 in
+exit
+ip domain-name rtech.local
+username admin privilege 15 secret RTech2026!
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line vty 0 4
+ login local
+ transport input ssh
+end
+copy running-config startup-config</pre></div>
+
+<h2><span>7</span>Router1 → R-AGENCE</h2>
+<p>Ce routeur fait le routage inter-VLAN de l'agence et relaie les demandes DHCP vers R-SIEGE (<code>ip helper-address</code>).</p>
+<div class="code"><div class="bar">R-AGENCE<button>Copier</button></div><pre>enable
+configure terminal
+hostname R-AGENCE
+enable secret RTech2026!
+no ip domain-lookup
+banner motd #Acces reserve au personnel RTech#
+service password-encryption
+interface gigabitEthernet 0/0/0
+ no shutdown
+interface gigabitEthernet 0/0/0.30
+ description VLAN 30 Commercial
+ encapsulation dot1Q 30
+ ip address 192.168.30.1 255.255.255.0
+ ip helper-address 10.0.0.1
+interface gigabitEthernet 0/0/0.40
+ description VLAN 40 Support
+ encapsulation dot1Q 40
+ ip address 192.168.40.1 255.255.255.0
+ ip helper-address 10.0.0.1
+interface gigabitEthernet 0/0/1
+ description WAN vers R-SIEGE
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 2.2.2.2
+ network 192.168.30.0 0.0.0.255 area 0
+ network 192.168.40.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ passive-interface gigabitEthernet 0/0/0.30
+ passive-interface gigabitEthernet 0/0/0.40
+exit
+ip domain-name rtech.local
+username admin privilege 15 secret RTech2026!
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line vty 0 4
+ login local
+ transport input ssh
+end
+copy running-config startup-config</pre></div>
+
+<h2><span>8</span>Server0 — DNS et intranet</h2>
+<ol>
+<li>Onglet <b>Desktop → IP Configuration</b> : Static, IP <code>192.168.99.10</code>, masque <code>255.255.255.0</code>, passerelle <code>192.168.99.1</code>, DNS <code>192.168.99.10</code>.</li>
+<li>Onglet <b>Services → DNS</b> : DNS Service <b>On</b>. Name <code>www.rtech.local</code>, Type <b>A Record</b>, Address <code>192.168.99.10</code>, puis <b>Add</b>.</li>
+<li>Onglet <b>Services → HTTP</b> : HTTP <b>On</b>. Clique sur <b>edit</b> en face de <code>index.html</code> et remplace le contenu par le code ci-dessous, puis <b>Save</b>.</li>
+<li>Coupe les services inutiles (FTP, EMAIL…) : <b>Off</b>. C'est une bonne pratique de sécurité.</li>
+</ol>
+<div class="code"><div class="bar">index.html<button>Copier</button></div><pre>&lt;html&gt;
+&lt;body&gt;
+&lt;center&gt;&lt;h1&gt;Intranet RTech&lt;/h1&gt;
+&lt;p&gt;Bienvenue sur le portail interne de RTech.&lt;/p&gt;
+&lt;p&gt;Serveur : 192.168.99.10 - VLAN 99 Serveurs&lt;/p&gt;&lt;/center&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></div>
+
+<h2><span>9</span>Les PC</h2>
+<p>Sur chacun des 8 PC : <b>Desktop → IP Configuration</b>, coche <b>DHCP</b>. L'adresse doit s'afficher en quelques secondes (par exemple <code>192.168.10.21</code> pour PC2). Si « DHCP request failed », recoche Static puis DHCP.</p>
+<div class="tip">Dans Packet Tracer, le DHCP peut mettre un peu de temps juste après la configuration. Si besoin, clique sur <b>Fast Forward Time</b> (en bas à droite) 2 ou 3 fois.</div>
+
+<h2><span>10</span>Les tests à réaliser (et à capturer)</h2>
+<div class="card tw"><table>
+<tr><th>#</th><th>Test</th><th>Où</th><th>Résultat attendu</th><th>Ce que ça prouve</th></tr>
+<tr><td>1</td><td><code>show vlan brief</code></td><td>SW-SIEGE</td><td>VLAN 10, 20, 99 avec leurs ports</td><td>VLAN et ports d'accès</td></tr>
+<tr><td>2</td><td><code>show interfaces trunk</code></td><td>SW-SIEGE</td><td>Gi0/1 en trunk</td><td>Lien trunk 802.1Q</td></tr>
+<tr><td>3</td><td><code>show ip route</code></td><td>R-SIEGE</td><td>Réseaux 30 et 40 en <b>O</b> (OSPF)</td><td>Routage dynamique</td></tr>
+<tr><td>4</td><td><code>show ip dhcp binding</code></td><td>R-SIEGE</td><td>Les 8 PC avec leur adresse</td><td>DHCP centralisé + relais</td></tr>
+<tr><td>5</td><td><code>ipconfig /all</code></td><td>PC11</td><td>Adresse en 192.168.40.x, DNS 192.168.99.10</td><td>Relais DHCP inter-sites</td></tr>
+<tr><td>6</td><td><code>ping 192.168.40.21</code></td><td>PC2</td><td>Réponses</td><td>Communication entre sites</td></tr>
+<tr><td>7</td><td>Navigateur : <code>http://www.rtech.local</code></td><td>PC12</td><td>Page « Intranet RTech »</td><td>DNS + HTTP</td></tr>
+<tr><td>8</td><td><code>ping 192.168.10.21</code></td><td>PC7 (Commercial)</td><td><b>Échec</b> (Destination unreachable)</td><td>L'ACL bloque Commercial → Direction</td></tr>
+<tr><td>9</td><td><code>ssh -l admin 192.168.10.1</code></td><td>PC2</td><td>Demande de mot de passe puis <code>R-SIEGE#</code></td><td>Administration sécurisée SSH</td></tr>
+<tr><td>10</td><td><code>show port-security</code></td><td>SW-AGENCE</td><td>Ports protégés, max 1 MAC</td><td>Sécurité des ports</td></tr>
+</table></div>
+<p class="muted">Les adresses .21 dépendent de l'ordre des demandes DHCP : regarde l'adresse réelle du PC visé avec <code>ipconfig</code>.</p>
+
+<h2><span>11</span>Ce que tu m'envoies ensuite</h2>
+<ul>
+<li>Le fichier <b>.pkt</b> terminé.</li>
+<li>Une capture du schéma complet et une capture par test (les 10 du tableau).</li>
+</ul>
+<p>J'ajoute alors le projet dans <b>Épreuve E6</b>, avec le schéma, la démarche, les tests et le fichier, et je te rédige le compte rendu.</p>
+
+<h2><span>12</span>Si ça bloque</h2>
+<div class="card"><ul>
+<li><b>Lien rouge entre les routeurs</b> : vérifie le câble <b>croisé</b> et le <code>no shutdown</code> sur Gi0/0/1.</li>
+<li><b>Le ping inter-VLAN échoue</b> : <code>show ip interface brief</code> sur le routeur, toutes les sous-interfaces doivent être up/up.</li>
+<li><b>Pas de route OSPF</b> : <code>show ip ospf neighbor</code> doit afficher le voisin en FULL. Attends 30 à 40 secondes ou utilise Fast Forward Time.</li>
+<li><b>Port en err-disabled</b> (port-security) : sur le switch, <code>interface fa0/x</code>, puis <code>shutdown</code>, puis <code>no shutdown</code>.</li>
+<li><b>La commande crypto key</b> demande une taille : la commande inclut déjà <code>modulus 1024</code>, rien à saisir.</li>
+</ul></div>
+<p class="muted">Mot de passe utilisé partout pour le TP : <code>RTech2026!</code> (à changer en conditions réelles).</p>
+
+</div>
+<script>
+document.querySelectorAll('.code button').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.closest('.code').querySelector('pre').innerText;
+  const done=()=>{b.textContent='Copié ✓';setTimeout(()=>b.textContent='Copier',1500)};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(done).catch(()=>{const r=document.createRange();r.selectNodeContents(b.closest('.code').querySelector('pre'));const s=getSelection();s.removeAllRanges();s.addRange(r);});
+  else{const r=document.createRange();r.selectNodeContents(b.closest('.code').querySelector('pre'));const s=getSelection();s.removeAllRanges();s.addRange(r);}
+}));
+</script>
+</body>
+</html>
